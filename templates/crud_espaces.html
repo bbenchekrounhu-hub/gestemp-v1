@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Espaces / Salles{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><div class="topbar-title"><i class="bi bi-building me-2 text-primary"></i>Espaces / Salles</div></div>
+  <div class="topbar-right">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+      <i class="bi bi-plus-lg me-1"></i>Ajouter
+    </button>
+  </div>
+</div>
+<div class="page-body">
+  <div class="g-card">
+    <div class="g-card-header"><h6>{{ data.espaces|length }} espaces</h6></div>
+    <table class="g-table">
+      <thead>
+        <tr><th>Code</th><th>Désignation</th><th style="width:120px">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for e in data.espaces %}
+        <tr>
+          <td><span class="fw-semibold g-badge gb-blue">{{ e.code }}</span></td>
+          <td style="font-size:13px">{{ e.nom }}</td>
+          <td>
+            <button class="btn btn-outline-warning btn-sm me-1 btn-modifier-esp"
+                    style="font-size:10px;padding:2px 7px"
+                    data-code="{{ e.code }}"
+                    data-nom="{{ e.nom }}"
+                    title="Modifier {{ e.code }}">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <!-- Supprimer — FIX CRITIQUE : formulaire POST (était GET, vulnérable CSRF) -->
+            <form method="POST"
+                  action="{{ url_for('crud.supprimer_espace', code=e.code) }}"
+                  style="display:inline"
+                  onsubmit="return confirm('Supprimer {{ e.code }} ? Les séances liées seront nettoyées.')">
+              <button type="submit"
+                      class="btn btn-outline-danger btn-sm"
+                      style="font-size:10px;padding:2px 7px">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-center text-muted py-3">Aucun espace</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Ajouter -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title">Ajouter un espace</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="POST" action="/espaces/ajouter">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Code *</label>
+          <input name="code" class="form-control" placeholder="ex: S 16" required></div>
+        <div class="mb-3"><label class="form-label">Désignation</label>
+          <input name="nom" class="form-control" placeholder="ex: Salle de cours n° 16"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Modal Modifier -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-pencil-fill me-2 text-warning"></i>Modifier l'espace</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="POST" action="/espaces/modifier">
+      <input type="hidden" name="code_old" id="edit-code-old">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Code *</label>
+          <input name="code" id="edit-code" class="form-control" required>
+          <div class="form-text text-warning">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            Modifier le code mettra à jour toutes les séances associées.
+          </div>
+        </div>
+        <div class="mb-3"><label class="form-label">Désignation</label>
+          <input name="nom" id="edit-nom" class="form-control"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-warning">
+          <i class="bi bi-check-lg me-1"></i>Enregistrer
+        </button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+{% block extra_js %}
+<script>
+// Utiliser data-attributes pour éviter les problèmes d'échappement
+document.querySelectorAll('.btn-modifier-esp').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var code = this.getAttribute('data-code');
+    var nom  = this.getAttribute('data-nom');
+    document.getElementById('edit-code-old').value = code;
+    document.getElementById('edit-code').value     = code;
+    document.getElementById('edit-nom').value      = nom;
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+  });
+});
+</script>
+{% endblock %}
+{% endblock %}

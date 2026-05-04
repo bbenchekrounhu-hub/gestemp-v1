@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>EMPLOI DU TEMPS GROUPES - {{ data.etablissement }}</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+@page{
+    size:A4 landscape;
+    margin:8mm;
+}
+
+html, body{
+    width:100%;
+    height:100%;
+    font-family:Arial, Helvetica, sans-serif;
+    font-size:14px;
+    color:#000;
+    background:#fff;
+}
+
+/* =========================
+   PAGE
+========================= */
+.page{
+    width:100%;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    page-break-after:always;
+}
+
+.page:last-child{
+    page-break-after:avoid;
+}
+
+/* =========================
+   HEADER
+========================= */
+.header{
+    margin-bottom:8px;
+}
+
+.top-zone{
+    width:100%;
+    text-align:center;
+    position:relative;
+    margin-bottom:10px;
+}
+
+.logo-right{
+    position: absolute;
+    right: 0;
+    top: 0;
+}
+
+.logo-img{
+    width: 90px;
+    height: auto;
+}
+
+.title-zone{
+    display:inline-block;
+    text-align:center;
+}
+
+.main-title{
+    font-size:18px;
+    font-weight:700;
+    text-decoration:underline;
+    margin-bottom:4px;
+}
+
+.sub-title{
+    font-size:18px;
+    font-weight:500;
+}
+
+/* =========================
+   INFOS
+========================= */
+.info-line{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:14px;
+    margin-bottom:10px;
+    font-size:13px;
+}
+
+.left-info{
+    text-align:left;
+}
+
+.center-info{
+    text-align:center;
+}
+
+.right-info{
+    text-align:right;
+}
+
+.bold{
+    font-weight:700;
+}
+
+.group-title{
+    font-size:20px;
+    font-weight:700;
+    text-decoration:underline;
+}
+
+/* =========================
+   TABLEAU EDT
+========================= */
+.table-wrap{
+    flex:1;
+    display:flex;
+}
+
+table{
+    width:100%;
+    height:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
+    font-size:12px;
+}
+
+th,
+td{
+    border:1px solid #000;
+    text-align:center;
+    vertical-align:middle;
+    padding:6px 4px;
+}
+
+th{
+    font-weight:700;
+    background:#fff;
+    font-size:14px;
+}
+
+.th-jour{
+    width:90px;
+}
+
+.separator{
+    width:10px;
+    background:#d9d9d9;
+    padding:0;
+}
+
+.day-cell{
+    font-weight:700;
+    text-align:left;
+    padding-left:8px;
+    font-size:14px;
+}
+
+.seance{
+    height:78px;
+}
+
+.seance-type{
+    font-size:12px;
+    font-style:italic;
+    margin-bottom:4px;
+}
+
+.seance-formateur{
+    font-size:15px;
+    font-weight:700;
+    margin-bottom:4px;
+}
+
+.seance-salle{
+    font-size:13px;
+}
+
+.empty{
+    height:78px;
+}
+
+/* =========================
+   FOOTER
+========================= */
+.footer{
+    margin-top:12px;
+    display:flex;
+    justify-content:flex-end;
+    font-size:15px;
+}
+
+.footer strong{
+    font-size:16px;
+}
+
+.date-zone{
+    margin-top:14px;
+    text-align:center;
+    font-size:16px;
+    font-weight:700;
+    text-decoration:underline;
+}
+</style>
+</head>
+
+<body>
+
+{% for item in items %}
+<div class="page">
+
+    <!-- HEADER -->
+    <div class="header">
+
+        <div class="top-zone">
+            <div class="logo-right">
+            <img src="{{ logo_path if logo_path else '/static/logo/logo.png' }}" class="logo-img">
+            </div>
+            <div class="title-zone">
+                <div class="main-title">
+                    EMPLOI DU TEMPS {{ data.annee }}
+                </div>
+
+                <div class="sub-title">
+                    {{ data.semestre }}
+                </div>
+            </div>
+        </div>
+
+        <div class="info-line">
+
+            <div class="left-info">
+                EFP :
+                <span class="bold">
+                    {{ data.etablissement }}
+                </span>
+            </div>
+
+            <div class="center-info">
+                Groupe :
+                <span class="group-title">
+                    {{ item.grp.code }}
+                </span>
+
+                &nbsp;&nbsp;&nbsp;
+
+                Filière :
+                <span class="bold">
+                    {{ item.grp.filiere }}
+                </span>
+            </div>
+
+            <div class="right-info">
+                Niv :
+                <span class="bold">
+                    {{ item.grp.niveau }}
+                </span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- TABLEAU -->
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th class="th-jour">
+                        Heures<br>Jours
+                    </th>
+
+                    {% for cr,(h1,h2) in creneaux.items() %}
+                        <th>
+                            {{ h1 }} - {{ h2 }}
+                        </th>
+
+                        {% if loop.index == 2 %}
+                            <th class="separator"></th>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for jour in jours %}
+                <tr>
+
+                    <td class="day-cell">
+                        {{ jour }}
+                    </td>
+
+                    {% for cr in creneaux.keys() %}
+
+                        {% set key = jour + '|' + cr|string %}
+
+                        {% if key in item.idx %}
+                            {% set s = item.idx[key] %}
+
+                            <td class="seance">
+
+                                <div class="seance-type">
+                                    {{ 'Présentiel' if s.type == 'P' else 'Distanciel' }}
+                                </div>
+
+                                <div class="seance-formateur">
+                                    {{ s.formateur }}
+                                </div>
+
+                                <div class="seance-salle">
+                                    {{ s.espace }}
+                                </div>
+
+                            </td>
+
+                        {% else %}
+
+                            <td class="empty"></td>
+
+                        {% endif %}
+
+                        {% if loop.index == 2 %}
+                            <td class="separator"></td>
+                        {% endif %}
+
+                    {% endfor %}
+
+                </tr>
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        Nombre d'heures/Semaine :
+        &nbsp;
+        <strong>{{ item.total_h }}</strong>
+    </div>
+
+    <div class="date-zone">
+        *** A PARTIR DU .............................................. ***
+    </div>
+
+</div>
+{% endfor %}
+
+</body>
+</html>

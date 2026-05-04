@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+{% block title %}Grille EDT{% endblock %}
+{% block extra_css %}
+
+/* ── Palette ergonomique ─────────────────────────────────────
+   Fond général   : #fff
+   Surfaces       : #f8fafc  (gris-bleu très doux)
+   Bordures       : #e2e8f0  (gris-bleu pâle)
+   Texte principal: #1e293b  (bleu-gris foncé lisible)
+   Texte secondaire:#64748b  (gris moyen)
+   Accent bleu    : #3b82f6  (bleu clair non agressif)
+   Séance         : fond #f0fdf4, texte #15803d (vert pâle/foncé)
+   Badge type     : bleu pâle ou ambre pâle
+───────────────────────────────────────────────────────────── */
+
+.edt-outer{display:flex;flex-direction:column;height:calc(100vh - 57px);overflow:hidden}
+.edt-filters{padding:10px 20px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.edt-scroll{flex:1;overflow:auto;position:relative}
+
+.edt-table{border-collapse:collapse;table-layout:fixed;width:max-content;min-width:100%}
+.edt-table td:not(.td-grp):not(.td-total){width:55px;min-width:55px;max-width:55px;padding:0}
+.edt-table th,.edt-table td{border:1px solid #e2e8f0;padding:0}
+/* Ligne 1 : jours colorés — PAS de background:#fff sinon ça écrase les couleurs */
+.edt-table thead tr:first-child th{position:sticky;top:0;z-index:20;text-align:center}
+/* Ligne 2 : créneaux — top ajusté par JS après mesure de la ligne 1 */
+.edt-table thead tr:last-child  th{position:sticky;top:0;z-index:20;background:#f8fafc;text-align:center}
+
+.th-groupe{width:160px;min-width:160px;background:#f8fafc !important;padding:6px 10px !important;text-align:left !important;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;position:sticky;left:0;z-index:30;border-right:2px solid #cbd5e1 !important}
+.th-total{width:70px;min-width:70px;background:#f0f9ff !important;font-size:10px;font-weight:700;color:#0369a1;position:sticky;right:0;z-index:20;border-left:2px solid #bae6fd !important}
+
+/* Couleurs jours — douces, bien contrastées sur fond blanc */
+.th-day{font-size:11px;font-weight:700;color:#fff;padding:5px 4px;letter-spacing:.04em}
+.th-day.d-lun{background:#3b82f6}
+.th-day.d-mar{background:#10b981}
+.th-day.d-mer{background:#f59e0b}
+.th-day.d-jeu{background:#ef4444}
+.th-day.d-ven{background:#8b5cf6}
+.th-day.d-sam{background:#0ea5e9}
+
+.th-cr{background:#f8fafc;padding:3px 2px;text-align:center;vertical-align:middle}
+.cr-time{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.cr-t1{font-size:9px;font-weight:700;color:#334155}
+.cr-t2{font-size:8px;color:#94a3b8}
+
+.td-grp{background:#f8fafc;padding:6px 8px;position:sticky;left:0;z-index:10;width:160px;min-width:160px;border-right:2px solid #cbd5e1 !important}
+.grp-code{font-size:12px;font-weight:700;color:#1e293b}
+.grp-info{font-size:9px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;margin-top:1px}
+.grp-actions{display:flex;align-items:center;gap:4px;margin-top:3px}
+
+.td-total{background:#f0f9ff;position:sticky;right:0;z-index:10;text-align:center;border-left:2px solid #bae6fd !important;font-size:11px;font-weight:700;color:#0369a1;padding:4px 6px}
+
+.day-start{border-left:2px solid #94a3b8 !important}
+
+/* Slots */
+.slot{height:60px;min-height:60px;cursor:pointer;transition:background .12s;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slot.occ{background:#f0fdf4}
+.slot.occ:hover{background:#dcfce7}
+.slot.empty{background:#fff}
+.slot.empty:hover{background:#f0f9ff}
+
+.slot-inner{padding:3px 4px;width:100%;text-align:center}
+.sl-form{font-size:9px;font-weight:700;color:#15803d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}
+.sl-room{font-size:7px;color:#64748b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sl-type : voir styles hover/P/D ci-dessous */
+
+.slot-plus{font-size:14px;color:#cbd5e1}
+.slot.empty:hover .slot-plus{color:#93c5fd}
+
+/* ── HOVER LIGNE : survol du nom de groupe ─────────────────── */
+.td-grp{cursor:default}
+.row-hl .td-grp{
+  background:var(--primary-lt,#e8f0fe) !important;
+  border-left:3px solid #3b82f6 !important;
+}
+.row-hl .td-grp .grp-code{ color:#1a56db }
+.row-hl .slot.empty{ background:#eef4ff !important }
+.row-hl .slot.occ{
+  background:#bfdbfe !important;
+  box-shadow:inset 0 0 0 1px #3b82f6;
+}
+
+/* ── P / D — distinction couleur cellule ───────────────────── */
+.slot.occ        { background:#f0fdf4 }   /* Présentiel vert clair (défaut) */
+.slot.occ.dist   { background:#eff6ff }   /* Distanciel bleu clair          */
+.slot.occ.dist:hover{ background:#dbeafe }
+.sl-type         { font-size:7px;border-radius:3px;padding:0 3px;display:inline-block;margin-top:2px;font-weight:700;letter-spacing:.04em }
+.sl-type.pres    { background:#d1fae5;color:#065f46 }   /* badge P vert  */
+.sl-type.dist    { background:#dbeafe;color:#1e40af }   /* badge D bleu  */
+
+/* ── TOOLTIP FLOTTANT ──────────────────────────────────────── */
+#edt-tip{
+  position:fixed;background:#1e2a3b;color:#fff;
+  font-size:11px;padding:6px 11px;border-radius:7px;
+  pointer-events:none;z-index:9999;opacity:0;
+  transition:opacity .15s;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);
+  line-height:1.5;
+}
+#edt-tip.on{opacity:1}
+
+/* Légende */
+.legend{display:flex;gap:14px;align-items:center;padding:6px 20px;font-size:11px;color:#64748b;background:#fff;border-top:1px solid #e2e8f0;flex-shrink:0}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* Pagination */
+.edt-pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 20px;background:#fff;border-top:1px solid #e2e8f0;flex-shrink:0}
+.pag-per-page{display:flex;align-items:center;gap:6px;font-size:11px;color:#64748b}
+.pag-label{white-space:nowrap}
+.pag-size{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:500;text-decoration:none;color:#64748b;border:1px solid #e2e8f0;transition:all .15s}
+.pag-size:hover{background:#eff6ff;color:#3b82f6;border-color:#93c5fd;text-decoration:none}
+.pag-size.active{background:#3b82f6;color:#fff;border-color:#3b82f6}
+.pag-list{display:flex;align-items:center;gap:4px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.pag-link{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:32px;padding:0 10px;border-radius:6px;border:1px solid #e2e8f0;font-size:12px;font-weight:500;text-decoration:none;color:#1e293b;background:#fff;transition:all .15s;white-space:nowrap}
+.pag-link:hover{background:#eff6ff;color:#3b82f6;border-color:#93c5fd;text-decoration:none}
+.pag-item.active .pag-link{background:#3b82f6;color:#fff;border-color:#3b82f6}
+.pag-item.disabled .pag-link{color:#cbd5e1;pointer-events:none;opacity:.6;cursor:default}
+.pag-ellipsis{border:none;background:transparent;color:#94a3b8;cursor:default}
+.pag-ellipsis:hover{background:transparent;color:#94a3b8;border:none}
+
+/* Filtre multi-groupes */
+#multi-filter-panel{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:500;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.08);min-width:260px;max-height:300px;overflow-y:auto;padding:10px}
+#multi-filter-panel.open{display:block}
+.mf-search{width:100%;padding:5px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;margin-bottom:8px;color:#1e293b;outline:none}
+.mf-search:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.mf-item{display:flex;align-items:center;gap:8px;padding:5px 4px;font-size:12px;cursor:pointer;color:#334155;border-radius:4px}
+.mf-item:hover{background:#f8fafc}
+.mf-item input{width:14px;height:14px;accent-color:#3b82f6;cursor:pointer}
+.mf-actions{display:flex;gap:6px;padding-top:8px;border-top:1px solid #f1f5f9;margin-top:6px}
+
+{% endblock %}
+
+{% block content %}
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">
+      <i class="bi bi-calendar3 me-2" style="color:#3b82f6"></i>Emploi du temps — Groupes
+    </div>
+  </div>
+  <div class="topbar-right">
+
+    <a href="/pdf/groupes" id="btn-pdf-groupes" class="btn btn-sm fw-600"
+       style="background:#10b981;color:#fff;border-color:#10b981;font-weight:600">
+      <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Groupes
+    </a>
+
+    <a href="/pdf/formateurs" class="btn btn-sm"
+       style="background:#3b82f6;color:#fff;border-color:#3b82f6;font-weight:600">
+      <i class="bi bi-file-earmark-person-fill me-1"></i>PDF Formateurs
+    </a>
+
+    <button class="btn btn-sm" onclick="openSaisie()"
+            style="background:#3b82f6;color:#fff;border-color:#3b82f6">
+      <i class="bi bi-plus-lg me-1"></i>Saisir
+    </button>
+
+    <a href="/formateurs" 
+       onclick="return ouvrirFenetreFormateur('/formateurs')"
+       class="btn btn-sm"
+       style="border:1px solid #e2e8f0;color:#334155;background:#fff">
+      <i class="bi bi-person-lines-fill me-1"></i>Formateurs
+    </a>
+
+    <button class="btn btn-sm" onclick="window.print()"
+            style="border:1px solid #e2e8f0;color:#334155;background:#fff">
+      <i class="bi bi-printer me-1"></i>Imprimer
+    </button>
+
+  </div>
+</div>
+
+<div class="edt-outer">
+
+  <!-- Filtres -->
+  <div class="edt-filters">
+    <form method="GET" action="/edt" id="form-edt-filter"
+          class="d-flex gap-2 align-items-center flex-wrap w-100">
+          <input type="hidden" name="apply" value="1">
+
+      <div class="position-relative">
+        <button type="button" id="btn-multi" onclick="toggleMultiFilter()"
+                style="border:1px solid #e2e8f0;color:#334155;background:#fff;font-size:12px;padding:5px 12px;border-radius:6px;cursor:pointer">
+          <i class="bi bi-funnel me-1" style="color:#3b82f6"></i>Filtrer groupes
+          <span id="multi-badge"
+                style="background:#3b82f6;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px;display:{% if filtres_grp %}inline{% else %}none{% endif %}">
+            {{ filtres_grp|length if filtres_grp else '' }}
+          </span>
+        </button>
+
+        <div id="multi-filter-panel">
+          <input type="text" class="mf-search" placeholder="🔍 Rechercher un groupe…"
+                 oninput="filterMfItems(this.value)">
+          <div id="mf-list">
+            {% for code in tous_codes %}
+            <label class="mf-item">
+              <input type="checkbox" name="groupes" value="{{ code }}"
+                     {% if code in filtres_grp %}checked{% endif %}
+                     onchange="updateMultiBadge()">
+              {{ code }}
+            </label>
+            {% endfor %}
+          </div>
+          <div class="mf-actions">
+            <button type="button" onclick="clearMultiFilter()"
+                    style="font-size:11px;padding:3px 10px;border:1px solid #e2e8f0;border-radius:5px;background:#fff;color:#64748b;cursor:pointer">
+              Effacer
+            </button>
+            <button type="submit"
+                    style="font-size:11px;padding:3px 10px;border:none;border-radius:5px;background:#3b82f6;color:#fff;cursor:pointer;font-weight:600">
+              Appliquer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit"
+              style="background:#3b82f6;color:#fff;border:none;font-size:12px;padding:5px 14px;border-radius:6px;cursor:pointer;font-weight:600">
+        Filtrer
+      </button>
+
+      {% if filtres_grp %}
+        <a href="/edt?reset=1"
+           style="border:1px solid #fca5a5;color:#ef4444;background:#fff;font-size:12px;padding:4px 10px;border-radius:6px;text-decoration:none">
+          ✕ Reset
+        </a>
+      {% endif %}
+
+      <span class="ms-auto" style="font-size:11px;color:#94a3b8">
+        {{ groupes|length }} groupes &nbsp;·&nbsp; {{ data.seances|length }} séances
+      </span>
+
+    </form>
+  </div>
+
+  <!-- Grille -->
+  <div class="edt-scroll">
+    <table class="edt-table">
+      <thead>
+        <tr>
+          <th class="th-groupe" rowspan="2">GROUPE</th>
+          {% for jour in jours %}
+          <th colspan="4" class="th-day d-{{ jour[:3]|lower }} day-start">{{ jour }}</th>
+          {% endfor %}
+          <th class="th-total" rowspan="2">Total<br>H/sem</th>
+        </tr>
+        <tr>
+          {% for jour in jours %}
+            {% for cr,(h1,h2) in creneaux.items() %}
+            <th class="th-cr {% if cr==1 %}day-start{% endif %}">
+              <div class="cr-time">
+                <span class="cr-t1">{{ h1 }}</span>
+                <span class="cr-t2">{{ h2 }}</span>
+              </div>
+            </th>
+            {% endfor %}
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for grp in groupes %}
+        <tr>
+          <td class="td-grp"
+              onmouseenter="hlRow(this,true)" onmouseleave="hlRow(this,false)">
+            <div class="grp-code">{{ grp.code }}</div>
+            <div class="grp-info">
+              {{ grp.filiere[:28] }}{% if grp.filiere|length>28 %}…{% endif %}
+            </div>
+            <div style="font-size:8px;color:#cbd5e1;margin-top:1px">{{ grp.niveau }}</div>
+          </td>
+
+          {% for jour in jours %}
+            {% for cr in creneaux.keys() %}
+            {% set key = grp.code+'|'+jour+'|'+cr|string %}
+            {% if key in seances_idx %}
+              {% set s = seances_idx[key] %}
+              <td class="{% if cr==1 %}day-start{% endif %}">
+                <div class="slot occ {% if s.type=='D' %}dist{% endif %}"
+                     onclick="openSaisie('{{ grp.code }}','{{ jour }}','{{ cr }}')"
+                     data-tip="{{ s.formateur }} · {% if s.espace %}{{ s.espace }} · {% endif %}{{ 'Distanciel' if s.type=='D' else 'Présentiel' }}">
+                  <div class="slot-inner">
+                    <div class="sl-form">{{ s.formateur[:6]|upper }}</div>
+                    <div class="sl-room">{{ s.espace }}</div>
+                    <span class="sl-type {% if s.type=='D' %}dist{% else %}pres{% endif %}">{{ s.type }}</span>
+                  </div>
+                </div>
+              </td>
+            {% else %}
+              <td class="{% if cr==1 %}day-start{% endif %}">
+                <div class="slot empty"
+                     onclick="openSaisie('{{ grp.code }}','{{ jour }}','{{ cr }}')">
+                  <span class="slot-plus">+</span>
+                </div>
+              </td>
+            {% endif %}
+            {% endfor %}
+          {% endfor %}
+
+          <td class="td-total" data-total="{{ grp.code }}">{{ masse_grp.get(grp.code, 0) }}h</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="26" style="text-align:center;color:#94a3b8;padding:40px;font-size:13px">
+            Aucun groupe trouvé
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Légende -->
+  <div class="legend">
+    <div class="leg-dot" style="background:#f0fdf4;border:1px solid #86efac"></div>
+    <span>Présentiel</span>
+    <div class="leg-dot" style="background:#eff6ff;border:1px solid #93c5fd;margin-left:6px"></div>
+    <span>Distanciel</span>
+    <div class="leg-dot" style="background:#fff;border:1px dashed #cbd5e1;margin-left:6px"></div>
+    <span>Libre</span>
+    <span class="ms-auto" style="font-size:11px;color:#94a3b8">
+      Page <strong style="color:#1e293b">{{ page }}</strong> / {{ total_pages }}
+      &nbsp;·&nbsp; {{ total_groupes }} groupe{% if total_groupes > 1 %}s{% endif %}
+    </span>
+  </div>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <nav class="edt-pagination" aria-label="Pagination groupes">
+    <div class="pag-per-page">
+      <span class="pag-label">Groupes / page :</span>
+      {% for n in [10, 20, 30, 50] %}
+        <a href="{{ url_for('edt.edt', page=1, per_page=n, groupe=filtre_grp, filiere=filtre_fil) }}"
+           class="pag-size {% if per_page == n %}active{% endif %}">{{ n }}</a>
+      {% endfor %}
+    </div>
+    <ul class="pag-list">
+      <li class="pag-item {% if page <= 1 %}disabled{% endif %}">
+        <a class="pag-link"
+           {% if page > 1 %}href="{{ url_for('edt.edt', page=page-1, per_page=per_page, groupe=filtre_grp, filiere=filtre_fil) }}"{% endif %}
+           aria-label="Précédent">‹ Précédent</a>
+      </li>
+      {% set ns = namespace(prev=0) %}
+      {% for p in pages_vis %}
+        {% if p - ns.prev > 1 %}
+        <li class="pag-item disabled"><span class="pag-link pag-ellipsis">…</span></li>
+        {% endif %}
+        <li class="pag-item {% if p == page %}active{% endif %}">
+          <a class="pag-link"
+             href="{{ url_for('edt.edt', page=p, per_page=per_page, groupe=filtre_grp, filiere=filtre_fil) }}"
+             {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
+        </li>
+        {% set ns.prev = p %}
+      {% endfor %}
+      <li class="pag-item {% if page >= total_pages %}disabled{% endif %}">
+        <a class="pag-link"
+           {% if page < total_pages %}href="{{ url_for('edt.edt', page=page+1, per_page=per_page, groupe=filtre_grp, filiere=filtre_fil) }}"{% endif %}
+           aria-label="Suivant">Suivant ›</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+
+</div>
+
+{% include "modal_saisie.html" %}
+<div id="edt-tip"></div>
+
+{% block extra_js %}
+<script>
+
+/* ── Hover ligne groupe ─────────────────────────────────── */
+function hlRow(td, on){
+  td.closest('tr').classList.toggle('row-hl', on);
+}
+
+/* ── Tooltip flottant ───────────────────────────────────── */
+// initSlotTooltip : appelé au chargement ET après chaque _majCellule AJAX
+function initSlotTooltip(el){
+  const tip = document.getElementById('edt-tip');
+  // Éviter les doublons si déjà initialisé
+  if(el.dataset.tipBound) return;
+  el.dataset.tipBound = '1';
+  el.addEventListener('mouseenter', () => {
+    const txt = el.dataset.tip;
+    if (!txt) return;          // cellule supprimée → ne rien afficher
+    tip.textContent = txt;
+    tip.classList.add('on');
+  });
+  el.addEventListener('mousemove', e => {
+    tip.style.left = (e.clientX + 14) + 'px';
+    tip.style.top  = (e.clientY - 32) + 'px';
+  });
+  el.addEventListener('mouseleave', () => tip.classList.remove('on'));
+}
+
+// Initialisation au chargement de la page
+document.querySelectorAll('.slot.occ[data-tip]').forEach(initSlotTooltip);
+
+function toggleMultiFilter(){
+  document.getElementById('multi-filter-panel').classList.toggle('open');
+}
+
+function updateMultiBadge(){
+  const n = document.querySelectorAll('[name="groupes"]:checked').length;
+  const b = document.getElementById('multi-badge');
+  b.textContent = n;
+  b.style.display = n > 0 ? 'inline' : 'none';
+}
+
+function clearMultiFilter(){
+  document.querySelectorAll('[name="groupes"]').forEach(cb => cb.checked = false);
+  updateMultiBadge();
+}
+
+function filterMfItems(q){
+  const lq = q.toLowerCase();
+  document.querySelectorAll('.mf-item').forEach(el => {
+    el.style.display = el.textContent.toLowerCase().includes(lq) ? 'flex' : 'none';
+  });
+}
+
+document.addEventListener('click', function(e){
+  const panel = document.getElementById('multi-filter-panel');
+  const btn   = document.getElementById('btn-multi');
+  if(panel && !panel.contains(e.target) && !btn.contains(e.target))
+    panel.classList.remove('open');
+});
+
+document.getElementById('btn-pdf-groupes').addEventListener('click', function(e){
+  const codes = [...document.querySelectorAll('[name="groupes"]:checked')].map(cb => cb.value);
+  if(codes.length > 0){
+    e.preventDefault();
+    window.location.href = '/pdf/groupes?' + codes.map(c => 'codes=' + encodeURIComponent(c)).join('&');
+  }
+});
+
+/* ── Aligner la 2e ligne thead exactement sous la 1ère ──────── */
+(function alignEDTHeader(){
+  const table = document.querySelector('.edt-table');
+  if(!table) return;
+  const rows  = table.querySelectorAll('thead tr');
+  if(rows.length < 2) return;
+  const h1 = rows[0].getBoundingClientRect().height;
+  rows[1].querySelectorAll('th').forEach(th => {
+    th.style.top = Math.round(h1) + 'px';
+  });
+})();
+
+</script>
+{% endblock %}
+
+{% endblock %}

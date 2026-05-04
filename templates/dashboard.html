@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block extra_css %}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+/* Table groupes dashboard */
+.grp-dash-table{width:100%;border-collapse:collapse}
+.grp-dash-table th{background:#f9fafb;padding:8px 10px;font-size:10px;font-weight:700;color:var(--muted);
+  border-bottom:2px solid var(--border);text-align:left;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.grp-dash-table td{padding:7px 10px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+.grp-dash-table tr:last-child td{border-bottom:none}
+.grp-dash-table tbody tr:hover td{background:#f9fafb}
+
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Tableau de bord</div>
+    <div class="topbar-sub">{{ data.etablissement }} · {{ data.annee }} · {{ data.semestre }}</div>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-primary btn-sm" onclick="openSaisie()">
+      <i class="bi bi-plus-lg me-1"></i>Nouvelle séance
+    </button>
+    <a href="/edt" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-calendar3 me-1"></i>Grille EDT
+    </a>
+  </div>
+</div>
+
+<div class="page-body">
+
+  <!-- ── Stats (3 widgets : groupes, séances, conflits) ── -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--primary)">{{ nb_groupes }}</div>
+      <div class="stat-lbl">Groupes actifs</div>
+      <div class="stat-sub"><i class="bi bi-people-fill text-primary me-1"></i>{{ data.annee }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--success)">{{ total_seances }}</div>
+      <div class="stat-lbl">Séances saisies</div>
+      <div class="stat-sub">sur {{ total_slots }} créneaux disponibles</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:#7c3aed">{{ nb_formateurs }}</div>
+      <div class="stat-lbl">Formateurs</div>
+      <div class="stat-sub"><i class="bi bi-person-badge-fill me-1" style="color:#7c3aed"></i>Actifs</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" style="color:var(--warning)">{{ nb_espaces }}</div>
+      <div class="stat-lbl">Espaces / Salles</div>
+      <div class="stat-sub"><i class="bi bi-building me-1" style="color:var(--warning)"></i>Disponibles</div>
+    </div>
+  </div>
+
+  <!-- ── Liste groupes ── -->
+  <div class="row g-3">
+
+    <div class="col-12">
+      <div class="g-card" id="grp-card">
+        <div class="g-card-header">
+          <h6><i class="bi bi-people-fill me-1"></i>Emplois du temps — Groupes</h6>
+          <a href="/groupes" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-arrow-right me-1"></i>Gérer
+          </a>
+        </div>
+
+        <div style="overflow-y:auto;max-height:420px">
+          <table class="grp-dash-table">
+            <thead>
+              <tr>
+                <th>Groupe</th>
+                <th>Filière</th>
+                <th>Niv.</th>
+                <th style="text-align:center">Séances</th>
+                <th style="text-align:center">H/sem</th>
+                <th>Modifié le</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for gi in groupes_info %}
+              <tr>
+                <td>
+                  <span class="fw-semibold" style="color:var(--primary)">{{ gi.code }}</span>
+                </td>
+                <td style="font-size:11px;color:var(--muted)">
+                  {{ gi.filiere[:30] }}{% if gi.filiere|length>30 %}…{% endif %}
+                </td>
+                <td>
+                  <span class="g-badge gb-blue">{{ gi.niveau }}</span>
+                </td>
+                <td style="text-align:center;font-family:monospace;font-weight:600">
+                  {{ gi.nb }}
+                </td>
+                <td style="text-align:center;font-weight:700;color:var(--success)">
+                  {{ gi.masse }}h
+                </td>
+                <td style="font-size:11px;color:var(--muted);font-family:monospace">
+                  {{ gi.dernier or '—' }}
+                </td>
+
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="8" class="text-center text-muted py-3">Aucun groupe</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+
+      </div>
+    </div>
+
+  </div><!-- /row -->
+
+  <!-- Activité récente -->
+  <div class="g-card mt-3">
+    <div class="g-card-header">
+      <h6><i class="bi bi-clock-history me-1"></i>Activité récente</h6>
+      <a href="/log" class="btn btn-sm btn-outline-primary">Voir tout</a>
+    </div>
+    <div>
+      {% for e in data.log[:5] %}
+      <div class="d-flex align-items-center gap-3 px-3 py-2 border-bottom">
+        <span style="font-size:11px;color:var(--muted);width:150px;flex-shrink:0;font-family:monospace">
+          {{ e.date }}
+        </span>
+        <span class="g-badge
+          {% if 'Suppression' in e.action %}gb-red
+          {% elif 'Import' in e.action %}gb-blue
+          {% else %}gb-green{% endif %}">
+          {{ e.action }}
+        </span>
+        <span style="font-size:12px;color:var(--muted)">{{ e.detail[:90] }}</span>
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-4">Aucune activité</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div><!-- /page-body -->
+
+{% include "modal_saisie.html" %}
+
+{% block extra_js %}
+<script>
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Gestion des formateurs{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><div class="topbar-title"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Formateurs</div></div>
+  <div class="topbar-right">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+      <i class="bi bi-plus-lg me-1"></i>Ajouter
+    </button>
+  </div>
+</div>
+<div class="page-body">
+  <div class="g-card">
+    <div class="g-card-header"><h6>{{ data.formateurs|length }} formateurs</h6></div>
+    <table class="g-table">
+      <thead>
+        <tr><th>Nom</th><th>Prénom</th><th>Matricule</th><th style="width:120px">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for f in data.formateurs %}
+        <tr>
+          <td class="fw-semibold">{{ f.nom }}</td>
+          <td>{{ f.prenom }}</td>
+          <td style="font-family:monospace;font-size:12px">{{ f.matricule }}</td>
+          <td>
+            <button class="btn btn-outline-warning btn-sm me-1"
+                    style="font-size:10px;padding:2px 7px"
+                    onclick="ouvrirModifierFormateur('{{ f.nom }}','{{ f.prenom }}','{{ f.matricule }}')"
+                    title="Modifier {{ f.nom }}">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <!-- Supprimer — FIX CRITIQUE : formulaire POST (était GET, vulnérable CSRF) -->
+            <form method="POST"
+                  action="{{ url_for('crud.supprimer_formateur', nom=f.nom) }}"
+                  style="display:inline"
+                  onsubmit="return confirm('Supprimer {{ f.nom }} et toutes ses séances ?')">
+              <button type="submit"
+                      class="btn btn-outline-danger btn-sm"
+                      style="font-size:10px;padding:2px 7px">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-3">Aucun formateur</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Ajouter -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title">Ajouter un formateur</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="POST" action="/formateurs/ajouter">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Nom *</label>
+          <input name="nom" class="form-control" placeholder="ex: BENALI" required></div>
+        <div class="mb-3"><label class="form-label">Prénom</label>
+          <input name="prenom" class="form-control" placeholder="ex: Mohammed"></div>
+        <div class="mb-3"><label class="form-label">Matricule</label>
+          <input name="matricule" class="form-control" placeholder="ex: 12345"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Modal Modifier -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-pencil-fill me-2 text-warning"></i>Modifier le formateur</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="POST" action="/formateurs/modifier">
+      <input type="hidden" name="nom_old" id="edit-nom-old">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Nom *</label>
+          <input name="nom" id="edit-nom" class="form-control" required>
+          <div class="form-text text-warning">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            Modifier le nom mettra à jour toutes les séances associées.
+          </div>
+        </div>
+        <div class="mb-3"><label class="form-label">Prénom</label>
+          <input name="prenom" id="edit-prenom" class="form-control"></div>
+        <div class="mb-3"><label class="form-label">Matricule</label>
+          <input name="matricule" id="edit-matricule" class="form-control"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-warning">
+          <i class="bi bi-check-lg me-1"></i>Enregistrer
+        </button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+{% block extra_js %}
+<script>
+function ouvrirModifierFormateur(nom, prenom, matricule){
+  document.getElementById('edit-nom-old').value   = nom;
+  document.getElementById('edit-nom').value       = nom;
+  document.getElementById('edit-prenom').value    = prenom;
+  document.getElementById('edit-matricule').value = matricule;
+  new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+</script>
+{% endblock %}
+{% endblock %}

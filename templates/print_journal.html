@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>État journalier {{ jour }} — {{ data.etablissement }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;font-size:12px;color:#111;background:#f8fafc}
+
+/* ── Barre contrôles ── */
+.no-print{
+  background:#1a56db;color:#fff;
+  padding:10px 20px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.no-print .btn-print{
+  background:#fff;color:#1a56db;border:none;
+  padding:6px 16px;border-radius:6px;font-weight:600;
+  cursor:pointer;font-size:12px;text-decoration:none;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.no-print a.btn-close{
+  background:transparent;color:#fff;
+  border:1px solid rgba(255,255,255,.5);
+  padding:6px 16px;border-radius:6px;
+  cursor:pointer;font-size:12px;text-decoration:none;
+  margin-left:auto;
+}
+.no-print select{
+  padding:4px 8px;border-radius:6px;font-size:12px;
+  border:1px solid rgba(255,255,255,.4);
+  background:rgba(255,255,255,.15);color:#fff;cursor:pointer;
+}
+.no-print select option{color:#111;background:#fff}
+.no-print label{font-size:12px;font-weight:500}
+.sep-v{width:1px;height:24px;background:rgba(255,255,255,.3);margin:0 4px}
+.reset-lnk{font-size:11px;color:rgba(255,255,255,.8);text-decoration:underline;cursor:pointer}
+
+/* ── Page ── */
+.page{padding:20px 28px;max-width:900px;margin:0 auto}
+
+/* ── En-tête écran ── */
+.header{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding-bottom:12px;margin-bottom:16px;
+  border-bottom:2px solid #1a56db;
+}
+.header-left .etab{font-size:14px;font-weight:700;color:#1a56db}
+.header-left .meta{font-size:11px;color:#6b7280;margin-top:3px}
+.jour-badge{
+  font-size:20px;font-weight:700;color:#1a56db;
+  border:2px solid #1a56db;padding:4px 18px;border-radius:8px;
+  display:inline-block;
+}
+.cr-badge-hdr{
+  font-size:11px;font-weight:600;color:#1a56db;
+  border:1px solid #1a56db;border-radius:6px;
+  padding:2px 10px;margin-top:5px;display:inline-block;
+}
+
+/* ── Tableau ── */
+table{
+  width:100%;border-collapse:collapse;
+  background:#fff;
+  border:1px solid #d1d5db;
+  border-radius:8px;overflow:hidden;
+}
+
+/* Ligne de contexte (masquée à l'écran, visible uniquement à l'impression) */
+.tr-context{display:none}
+
+/* En-têtes colonnes */
+.tr-cols th{
+  background:#1a56db;color:#fff;
+  padding:9px 12px;font-size:10px;font-weight:700;
+  text-align:left;text-transform:uppercase;letter-spacing:.06em;
+}
+
+/* Corps */
+tbody tr{border-bottom:1px solid #e5e7eb}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:8px 12px;font-size:12px;vertical-align:middle;color:#111}
+
+.cr-slot{
+  display:inline-block;font-size:10px;font-weight:700;
+  color:#1a56db;border:1px solid #bfdbfe;
+  background:#eff6ff;padding:2px 8px;border-radius:4px;white-space:nowrap;
+}
+.type-badge{
+  display:inline-block;font-size:10px;font-weight:600;
+  padding:2px 8px;border-radius:4px;border:1px solid;
+}
+.type-P{color:#1e40af;background:#dbeafe;border-color:#93c5fd}
+.type-D{color:#166534;background:#dcfce7;border-color:#86efac}
+
+/* ── Pied ── */
+.footer{
+  margin-top:14px;font-size:10px;color:#9ca3af;
+  border-top:1px solid #e5e7eb;padding-top:8px;
+  display:flex;justify-content:space-between;
+}
+
+/* ── Vide ── */
+.empty-state{
+  text-align:center;padding:48px 20px;color:#9ca3af;
+  background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+}
+.empty-state .icon{font-size:36px;margin-bottom:10px}
+.empty-state p{font-size:13px}
+
+/* ══════════════════════════════════════════
+   IMPRESSION — noir & blanc + en-tête répété
+══════════════════════════════════════════ */
+@media print{
+  body{background:#fff;font-size:11px}
+  .no-print{display:none !important}
+  .page{padding:0;max-width:100%}
+
+  /* En-tête écran masqué — remplacé par la ligne de contexte dans thead */
+  .header{display:none}
+
+  /* Tableau pleine page */
+  table{border:1px solid #000;border-radius:0;width:100%}
+
+  /* Le thead se répète automatiquement sur chaque page imprimée */
+  thead{display:table-header-group}
+
+  /* Ligne de contexte : visible uniquement à l'impression */
+  .tr-context{
+    display:table-row !important;
+  }
+  .tr-context td{
+    background:#e5e7eb !important;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+    padding:5px 10px;
+    font-size:10px;font-weight:700;
+    color:#000;border-bottom:1px solid #000;
+  }
+
+  /* En-têtes colonnes */
+  .tr-cols th{
+    background:#000 !important;color:#fff !important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    padding:6px 10px;font-size:10px;border-bottom:2px solid #000;
+  }
+
+  /* Lignes du corps */
+  tbody tr{border-bottom:1px solid #000;page-break-inside:avoid}
+  tbody td{color:#000;padding:6px 10px}
+
+  /* Badges en noir & blanc */
+  .cr-slot{color:#000;background:#fff !important;border:1px solid #000}
+  .type-badge{color:#000 !important;background:#fff !important;border:1px solid #000}
+
+  /* Pied */
+  .footer{
+    display:flex;border-top:1px solid #000;
+    margin-top:6px;padding-top:5px;font-size:9px;color:#000;
+  }
+
+  .empty-state{border:1px solid #000}
+
+  @page{
+    size:A4 portrait;
+    margin:10mm 12mm 15mm 12mm;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Barre de contrôles ── -->
+<div class="no-print">
+  <button class="btn-print" onclick="window.print()">🖨️ Imprimer / PDF</button>
+
+  <div class="sep-v"></div>
+
+  <form method="GET" action="/print/journal"
+        style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+
+    <label>Jour :</label>
+    <select name="jour" onchange="this.form.submit()">
+      {% for j in jours %}
+      <option value="{{ j }}" {% if j==jour %}selected{% endif %}>{{ j }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Créneau :</label>
+    <select name="creneau" onchange="this.form.submit()">
+      <option value="" {% if not creneau %}selected{% endif %}>— Tous —</option>
+      {% for cr,(h1,h2) in creneaux.items() %}
+      <option value="{{ cr }}" {% if creneau==cr|string %}selected{% endif %}>
+        Cr{{ cr }} · {{ h1 }} → {{ h2 }}
+      </option>
+      {% endfor %}
+    </select>
+
+    {% if creneau %}
+    <a href="/print/journal?jour={{ jour }}" class="reset-lnk">✕ Tous les créneaux</a>
+    {% endif %}
+
+  </form>
+
+  <a href="/edt" class="btn-close">✕ Fermer</a>
+</div>
+
+<!-- ── Contenu ── -->
+<div class="page">
+
+  <!-- En-tête écran (masqué à l'impression, remplacé par tr-context) -->
+  <div class="header">
+    <div class="header-left">
+      <div class="etab">{{ data.etablissement }}</div>
+      <div class="meta">{{ data.annee }} &nbsp;·&nbsp; {{ data.semestre }} &nbsp;·&nbsp; État journalier</div>
+    </div>
+    <div style="text-align:right">
+      <div class="jour-badge">{{ jour }}</div>
+      {% if creneau %}
+      <div class="cr-badge-hdr">
+        Cr{{ creneau }} &nbsp; {{ creneaux[creneau|int][0] }} → {{ creneaux[creneau|int][1] }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if seances %}
+  <table>
+    <thead>
+      <!-- ★ Ligne de contexte répétée sur chaque page imprimée ★ -->
+      <tr class="tr-context">
+        <td colspan="5">
+          {{ data.etablissement }}
+          &nbsp;·&nbsp; {{ data.annee }}
+          &nbsp;·&nbsp; {{ data.semestre }}
+          &nbsp;·&nbsp; État journalier —
+          <strong>{{ jour }}</strong>
+          {% if creneau %}
+            &nbsp;·&nbsp; Cr{{ creneau }} &nbsp;({{ creneaux[creneau|int][0] }} → {{ creneaux[creneau|int][1] }})
+          {% endif %}
+        </td>
+      </tr>
+      <!-- En-têtes colonnes -->
+      <tr class="tr-cols">
+        <th style="width:155px">Créneau</th>
+        <th style="width:120px">Groupe</th>
+        <th>Formateur</th>
+        <th>Espace / Salle</th>
+        <th style="width:85px;text-align:center">Type</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in seances %}
+      <tr>
+        <td>
+          <span class="cr-slot">
+            Cr{{ s.creneau }} &nbsp; {{ creneaux[s.creneau][0] }} → {{ creneaux[s.creneau][1] }}
+          </span>
+        </td>
+        <td><strong>{{ s.groupe }}</strong></td>
+        <td>{{ s.formateur }}</td>
+        <td>{{ s.espace }}</td>
+        <td style="text-align:center">
+          <span class="type-badge type-{{ s.type }}">
+            {{ 'Présentiel' if s.type=='P' else 'Distanciel' }}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <span>
+      {{ seances|length }} séance{% if seances|length > 1 %}s{% endif %}
+      planifiée{% if seances|length > 1 %}s{% endif %}
+      le <strong>{{ jour }}</strong>
+      {% if creneau %} · Cr{{ creneau }} ({{ creneaux[creneau|int][0] }} → {{ creneaux[creneau|int][1] }}){% endif %}
+    </span>
+    <span>{{ data.etablissement }} &nbsp;·&nbsp; {{ data.annee }}</span>
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">📭</div>
+    <p>
+      Aucune séance planifiée le <strong>{{ jour }}</strong>
+      {% if creneau %}
+        · Cr{{ creneau }} ({{ creneaux[creneau|int][0] }} → {{ creneaux[creneau|int][1] }})
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>

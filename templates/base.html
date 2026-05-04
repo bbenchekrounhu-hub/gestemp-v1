@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}GestEmp Pro{% endblock %} — {{ data.etablissement if data is defined else "ISTA" }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary:    #1a56db;
+  --primary-lt: #e8f0fe;
+  --primary-dk: #1245b0;
+  --secondary:  #6b7fa8;
+  --success:    #0e9f6e;
+  --danger:     #e02424;
+  --warning:    #d97706;
+  --bg:         #f3f4f8;
+  --surface:    #ffffff;
+  --card-bg:    #ffffff;
+  --sidebar-bg: #1e2a3b;
+  --sidebar-hover: #2d3f56;
+  --sidebar-active: #1a56db;
+  --text:       #111928;
+  --muted:      #6b7280;
+  --border:     #e5e7eb;
+  --font:       'Inter', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:14px; display:flex; min-height:100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 240px;
+  background: var(--sidebar-bg);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width .28s cubic-bezier(.4,0,.2,1);
+  z-index: 100;
+}
+
+/* ════════════════════════════════════════════
+   SIDEBAR RÉDUCTIBLE — CSS COMPLET
+   ════════════════════════════════════════════ */
+
+/* ── Bouton toggle ── */
+.sb-toggle-btn {
+  position: absolute;
+  top: 20px;
+  right: -13px;
+  width: 26px; height: 26px;
+  background: var(--primary);
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.sb-toggle-btn:hover { background: #1245b0; }
+.sb-toggle-btn i {
+  font-size: 11px; color: #fff;
+  transition: transform .28s;
+  pointer-events: none;
+}
+
+/* ── Wraps autour du texte ── */
+.nav-lbl {
+  transition: opacity .2s, max-width .28s;
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.brand-lbl, .info-lbl, .footer-lbl {
+  transition: opacity .2s, max-width .28s;
+  max-width: 200px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* ── État RÉDUIT ── */
+.sidebar.collapsed { width: 58px; }
+
+/* Faire pivoter la flèche */
+.sidebar.collapsed .sb-toggle-btn i { transform: rotate(180deg); }
+
+/* Masquer les textes */
+.sidebar.collapsed .nav-lbl,
+.sidebar.collapsed .brand-lbl,
+.sidebar.collapsed .info-lbl,
+.sidebar.collapsed .footer-lbl { opacity: 0; max-width: 0; }
+
+/* Centrer les éléments */
+.sidebar.collapsed .nav-link-s {
+  justify-content: center;
+  padding: 9px 0;
+  gap: 0;
+}
+.sidebar.collapsed .nav-link-s i { width: 20px; }
+.sidebar.collapsed .brand-logo   { justify-content: center; }
+.sidebar.collapsed .sidebar-nav  { padding: 4px 6px; }
+.sidebar.collapsed .user-chip    { justify-content: center; padding: 8px 4px; gap: 0; }
+.sidebar.collapsed .sidebar-footer { padding: 12px 6px; }
+.sidebar.collapsed .sidebar-info { padding: 4px 6px; }
+
+/* ── Tooltip hover en mode réduit ── */
+.nav-link-s { position: relative; }
+.sidebar.collapsed .nav-link-s::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%; transform: translateY(-50%);
+  background: #1e2a3b; color: #fff;
+  font-size: 11px; font-weight: 500;
+  padding: 5px 11px; border-radius: 7px;
+  white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity .15s;
+  box-shadow: 0 3px 10px rgba(0,0,0,.2);
+  z-index: 300;
+}
+.sidebar.collapsed .nav-link-s:hover::after { opacity: 1; }
+.sidebar-brand { padding:20px 18px 16px; border-bottom:1px solid rgba(255,255,255,.08); }
+.brand-logo { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.brand-icon {
+  width:36px; height:36px; background:var(--primary); border-radius:8px;
+  display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; flex-shrink:0;
+}
+.brand-name { font-size:15px; font-weight:700; color:#fff; line-height:1.2; }
+.brand-sub  { font-size:10px; color:rgba(255,255,255,.5); margin-top:1px; }
+.sidebar-info { padding:10px 18px 8px; font-size:10px; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.06em; }
+.sidebar-nav { padding:4px 10px; flex:1; }
+.nav-link-s {
+  display:flex; align-items:center; gap:10px; padding:9px 12px;
+  border-radius:8px; color:rgba(255,255,255,.65); font-size:13px;
+  font-weight:500; text-decoration:none; transition:all .15s; margin-bottom:2px;
+}
+.nav-link-s:hover { background:var(--sidebar-hover); color:#fff; }
+.nav-link-s.active { background:var(--sidebar-active); color:#fff; }
+.nav-link-s i { font-size:15px; width:18px; text-align:center; flex-shrink:0; }
+.nav-sep { height:1px; background:rgba(255,255,255,.08); margin:8px 12px; }
+.sidebar-footer { padding:12px 10px; border-top:1px solid rgba(255,255,255,.08); }
+
+.user-chip {
+  display:flex; align-items:center; gap:10px; padding:8px 10px;
+  background:rgba(255,255,255,.06); border-radius:8px;
+}
+.user-av {
+  width:30px; height:30px; background:var(--primary); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; color:#fff; flex-shrink:0;
+}
+.user-name { font-size:12px; font-weight:600; color:#fff; }
+.user-role { font-size:10px; color:rgba(255,255,255,.45); }
+
+/* ── MAIN ── */
+.main { flex:1; display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+
+/* ── TOPBAR ── */
+.topbar {
+  background:#fff; border-bottom:1px solid var(--border);
+  padding:12px 24px; display:flex; align-items:center;
+  justify-content:space-between; position:sticky; top:0; z-index:100;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.topbar-title { font-size:17px; font-weight:700; color:var(--text); }
+.topbar-sub   { font-size:12px; color:var(--muted); margin-top:1px; }
+.topbar-right { display:flex; gap:8px; align-items:center; }
+
+/* ── PAGE ── */
+.page-body { padding:20px 24px; flex:1; overflow-y:auto; }
+
+/* ── CARDS ── */
+.g-card {
+  background:#fff; border:1px solid var(--border); border-radius:10px;
+  box-shadow:0 1px 3px rgba(0,0,0,.05); overflow:hidden;
+}
+.g-card-header {
+  padding:12px 16px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  background:#fafbfc;
+}
+.g-card-header h6 {
+  font-size:11px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.07em; margin:0;
+}
+.g-card-body { padding:16px; }
+
+/* ── STAT CARDS ── */
+.stat-card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+.stat-num  { font-size:30px; font-weight:700; line-height:1; }
+.stat-lbl  { font-size:12px; color:var(--muted); margin-top:5px; }
+.stat-sub  { font-size:11px; color:var(--muted); margin-top:4px; }
+
+/* ── BUTTONS ── */
+.btn { font-family:var(--font); font-size:13px; font-weight:500; border-radius:7px; }
+.btn-primary    { background:var(--primary); border-color:var(--primary); }
+.btn-primary:hover { background:var(--primary-dk); border-color:var(--primary-dk); }
+.btn-outline-primary { border-color:var(--primary); color:var(--primary); }
+
+/* ── BADGES ── */
+.g-badge { font-size:10px; font-weight:600; padding:2px 8px; border-radius:20px; display:inline-block; }
+.gb-blue   { background:var(--primary-lt); color:var(--primary); }
+.gb-green  { background:#dcfce7; color:#166534; }
+.gb-red    { background:#fee2e2; color:#991b1b; }
+.gb-amber  { background:#fef9c3; color:#854d0e; }
+.gb-grey   { background:#f3f4f6; color:#4b5563; }
+
+/* ── ALERTS ── */
+.g-alert { border-radius:8px; padding:10px 14px; font-size:12px; display:flex; gap:10px; margin-bottom:12px; }
+.ga-ok   { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
+.ga-err  { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+.ga-info { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
+.ga-warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; }
+
+/* ── FORMS ── */
+.form-label { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:5px; }
+.form-control, .form-select {
+  font-family:var(--font); font-size:13px; border-color:var(--border);
+  border-radius:7px; color:var(--text);
+}
+.form-control:focus, .form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,86,219,.1); }
+
+/* ── TABLES ── */
+.g-table { width:100%; border-collapse:collapse; }
+.g-table th {
+  background:#f9fafb; padding:9px 12px; font-size:11px;
+  font-weight:700; color:var(--muted); border-bottom:2px solid var(--border);
+  text-align:left; white-space:nowrap; letter-spacing:.04em; text-transform:uppercase;
+}
+.g-table td { padding:9px 12px; border-bottom:1px solid var(--border); font-size:13px; vertical-align:middle; }
+.g-table tr:last-child td { border-bottom:none; }
+.g-table tbody tr:hover td { background:#f9fafb; }
+
+/* ── TOAST ── */
+#toast {
+  position:fixed; bottom:20px; right:20px; z-index:9999;
+  padding:12px 18px; border-radius:10px; font-size:13px; font-weight:500;
+  opacity:0; transform:translateY(10px); transition:all .3s; pointer-events:none;
+  box-shadow:0 4px 15px rgba(0,0,0,.12);
+}
+#toast.show { opacity:1; transform:translateY(0); }
+#toast.ok  { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
+#toast.err { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+
+{% block extra_css %}{% endblock %}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="main-sidebar">
+  <!-- Bouton toggle -->
+  <div class="sb-toggle-btn" onclick="toggleSidebar()" title="Réduire/Agrandir le menu">
+    <i class="bi bi-chevron-left"></i>
+  </div>
+  <div class="sidebar-brand">
+    <a class="brand-logo" href="/">
+      <div class="brand-icon">📅</div>
+      <div>
+        <div class="brand-lbl">
+          <div class="brand-name">GestEmp Pro</div>
+          <div class="brand-sub">{{ data.etablissement if data is defined else "ISTA" }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="sidebar-info"><span class="info-lbl">{{ (data.annee if data is defined else "") }} · {{ (data.semestre if data is defined else "") }}</span></div>
+  <nav class="sidebar-nav">
+    <a href="/"           data-tooltip="Tableau de bord" data-tip="Tableau de bord" class="nav-link-s {% if request.endpoint=='main.index' %}active{% endif %}"><i class="bi bi-grid-1x2-fill"></i> <span class="nav-lbl">Tableau de bord</span></a>
+    <a href="/edt"        data-tooltip="Grille EDT" data-tip="Grille EDT" class="nav-link-s {% if request.endpoint=='edt.edt' %}active{% endif %}"><i class="bi bi-calendar3"></i> <span class="nav-lbl">Grille EDT</span></a>
+    <a href="#"
+      data-tooltip="EDT Formateurs" data-tip="EDT Formateurs" class="nav-link-s {% if request.endpoint=='main.formateurs' %}active{% endif %}"
+      onclick="window.open(
+          '/formateurs',
+          'popup_formateurs',
+          'width=1400,height=900,left=100,top=50,resizable=yes,scrollbars=yes'
+      ); return false;">
+    <i class="bi bi-person-lines-fill"></i> <span class="nav-lbl">EDT Formateurs</span></a>
+    <div class="nav-sep"></div>
+    <div class="sidebar-info" style="padding:6px 12px 4px"><span class="info-lbl">Référentiels</span></div>
+    <a href="/groupes"    data-tooltip="Groupes" data-tip="Groupes" class="nav-link-s {% if 'groupes' in request.endpoint %}active{% endif %}"><i class="bi bi-people-fill"></i> <span class="nav-lbl">Groupes</span></a>
+    <a href="/formateurs/gestion" data-tooltip="Formateurs" data-tip="Formateurs" class="nav-link-s {% if request.endpoint == 'crud.gestion_formateurs' %}active{% endif %}"><i class="bi bi-person-badge-fill"></i> <span class="nav-lbl">Formateurs</span></a>
+    <a href="/espaces"    data-tooltip="Espaces / Salles" data-tip="Espaces / Salles" class="nav-link-s {% if 'espaces' in request.endpoint %}active{% endif %}"><i class="bi bi-building"></i> <span class="nav-lbl">Espaces / Salles</span></a>
+    <div class="nav-sep"></div>
+    <div class="sidebar-info" style="padding:6px 12px 4px"><span class="info-lbl">Vues & Rapports</span></div>
+    
+    <a href="/salles"     data-tooltip="Salles libres" data-tip="Salles libres" class="nav-link-s {% if request.endpoint=='main.salles' %}active{% endif %}"><i class="bi bi-door-open-fill"></i> <span class="nav-lbl">Salles libres</span></a>
+    <a href="/print/journal" data-tooltip="État journalier" data-tip="État journalier" class="nav-link-s {% if 'journal' in request.endpoint %}active{% endif %}"><i class="bi bi-file-text-fill"></i> <span class="nav-lbl">État journalier</span></a>
+     <div class="nav-sep"></div>
+    <div class="sidebar-info" style="padding:6px 12px 4px"><span class="info-lbl">Sauvegardes</span></div>
+    <a href="#" data-tooltip="Créer une sauvegarde" data-tip="Créer une sauvegarde" class="nav-link-s {% if request.endpoint=='backup.admin_create_backup' %}active{% endif %}" onclick="confirmBackup(event)"><i class="bi bi-save2-fill"></i> <span class="nav-lbl">Créer une sauvegarde</span></a>
+    <a href="{{ url_for('backup.gestion_sauvegardes') }}" data-tooltip="Gérer les sauvegardes" data-tip="Gérer les sauvegardes" class="nav-link-s {% if request.endpoint=='backup.gestion_sauvegardes' %}active{% endif %}"><i class="bi bi-archive-fill"></i> <span class="nav-lbl">Gérer les sauvegardes</span></a>
+    <a href="/log"        data-tooltip="Journal audit" data-tip="Journal audit" class="nav-link-s {% if request.endpoint=='main.log' %}active{% endif %}"><i class="bi bi-journal-check"></i> <span class="nav-lbl">Journal audit</span></a>
+    <div class="nav-sep"></div>
+    <a href="/import"     data-tooltip="Importer Excel" data-tip="Importer Excel" class="nav-link-s {% if request.endpoint=='main.import_excel' %}active{% endif %}"><i class="bi bi-cloud-upload-fill"></i> <span class="nav-lbl">Importer Excel</span></a>
+   
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-av">DP</div>
+      <div><div class="footer-lbl"><div class="user-name">Direction Pédagogique</div><div class="user-role">Administrateur</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  {% block content %}{% endblock %}
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function toast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='show '+type;setTimeout(()=>t.className='',3200)}
+function openSaisie(grp,jour,cr){
+  const m=document.getElementById('modal-saisie');
+  if(!m)return;
+  if(grp){document.getElementById('s-groupe').value=grp}
+  if(jour){document.getElementById('s-jour').value=jour}
+  if(cr){selectCreneau(String(cr))}
+  m.style.display='flex';
+  if(grp&&jour)updateCreneaux();
+}
+</script>
+{% block extra_js %}{% endblock %}
+
+<!-- ═══════════════════ MODAL CONFIRMATION SAUVEGARDE ═══════════════════ -->
+<div id="modal-confirm-backup"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
+            z-index:9998;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:14px;width:100%;max-width:400px;
+              box-shadow:0 24px 60px rgba(0,0,0,.18);overflow:hidden;animation:popIn .2s ease">
+
+    <!-- En-tête -->
+    <div style="padding:18px 20px 14px;background:linear-gradient(135deg,#eff6ff,#f0f9ff);
+                border-bottom:1px solid #bfdbfe">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:38px;height:38px;background:#2563eb;border-radius:10px;
+                    display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="bi bi-save2-fill" style="color:#fff;font-size:17px"></i>
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#1e293b">Créer une sauvegarde</div>
+          <div style="font-size:11px;color:#64748b;margin-top:1px">
+            Confirmer la création d'un nouveau point de restauration
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Corps -->
+    <div style="padding:18px 20px">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;
+                  padding:12px 14px;font-size:12px;color:#475569;line-height:1.7">
+        <div style="margin-bottom:6px">
+          <i class="bi bi-check-circle-fill" style="color:#22c55e;margin-right:6px"></i>
+          Une copie complète de la base de données sera créée.
+        </div>
+        <div style="margin-bottom:6px">
+          <i class="bi bi-clock-fill" style="color:#3b82f6;margin-right:6px"></i>
+          La sauvegarde sera datée automatiquement.
+        </div>
+        <div>
+          <i class="bi bi-folder-fill" style="color:#f59e0b;margin-right:6px"></i>
+          Fichier stocké dans le dossier <code style="background:#f1f5f9;padding:1px 5px;border-radius:4px">/backups</code>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Boutons -->
+    <div style="padding:12px 20px 16px;display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="closeBackupModal()"
+              style="padding:7px 18px;border:1px solid #e2e8f0;border-radius:8px;
+                     background:#fff;color:#64748b;font-size:13px;font-weight:500;
+                     cursor:pointer;font-family:inherit">
+        <i class="bi bi-x-lg me-1"></i>Annuler
+      </button>
+      <a id="btn-confirm-backup"
+         href="{{ url_for('backup.admin_create_backup') }}"
+         style="padding:7px 20px;border:none;border-radius:8px;background:#2563eb;
+                color:#fff;font-size:13px;font-weight:600;cursor:pointer;
+                font-family:inherit;text-decoration:none;display:inline-flex;
+                align-items:center;gap:6px">
+        <i class="bi bi-save2-fill"></i>Confirmer la sauvegarde
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes popIn {
+  from { transform: scale(.92); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+</style>
+
+<script>
+/* ── Sidebar toggle ─────────────────────────────────────── */
+(function(){
+  const sb = document.getElementById('main-sidebar');
+  if(sb && localStorage.getItem('sbCollapsed') === '1')
+    sb.classList.add('collapsed');
+})();
+
+function toggleSidebar(){
+  const sb = document.getElementById('main-sidebar');
+  if(!sb) return;
+  const col = sb.classList.toggle('collapsed');
+  localStorage.setItem('sbCollapsed', col ? '1' : '0');
+}
+
+function confirmBackup(e) {
+  if(e) e.preventDefault();
+  const m = document.getElementById('modal-confirm-backup');
+  m.style.display = 'flex';
+  // Fermer en cliquant sur le fond
+  m.onclick = function(ev) { if(ev.target === m) closeBackupModal(); };
+}
+
+function closeBackupModal() {
+  document.getElementById('modal-confirm-backup').style.display = 'none';
+}
+
+// Fermer avec Échap
+document.addEventListener('keydown', function(e) {
+  if(e.key === 'Escape') closeBackupModal();
+});
+</script>
+</body>
+</html>

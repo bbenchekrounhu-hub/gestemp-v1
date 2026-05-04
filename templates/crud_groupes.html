@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Gestion des groupes{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><div class="topbar-title"><i class="bi bi-people-fill me-2 text-primary"></i>Groupes</div></div>
+  <div class="topbar-right">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+      <i class="bi bi-plus-lg me-1"></i>Ajouter
+    </button>
+  </div>
+</div>
+<div class="page-body">
+  <div class="g-card">
+    <div class="g-card-header">
+      <h6>{{ data.groupes|length }} groupes</h6>
+    </div>
+    <table class="g-table">
+      <thead>
+        <tr>
+          <th>Code</th><th>Niveau</th><th>Filière</th>
+          <th style="width:120px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in data.groupes %}
+        <tr>
+          <td><span class="fw-semibold">{{ g.code }}</span></td>
+          <td><span class="g-badge gb-blue">{{ g.niveau }}</span></td>
+          <td style="font-size:12px;color:var(--muted)">{{ g.filiere }}</td>
+          <td>
+            <!-- Modifier -->
+            <button class="btn btn-outline-warning btn-sm me-1"
+                    style="font-size:10px;padding:2px 7px"
+                    onclick="ouvrirModifierGroupe('{{ g.code }}','{{ g.niveau }}','{{ g.filiere|replace("'","\\'") }}')"
+                    title="Modifier {{ g.code }}">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <!-- Supprimer — FIX CRITIQUE : formulaire POST (était GET, vulnérable CSRF) -->
+            <form method="POST"
+                  action="{{ url_for('crud.supprimer_groupe', code=g.code) }}"
+                  style="display:inline"
+                  onsubmit="return confirm('Supprimer {{ g.code }} et toutes ses séances ?')">
+              <button type="submit"
+                      class="btn btn-outline-danger btn-sm"
+                      style="font-size:10px;padding:2px 7px"
+                      title="Supprimer {{ g.code }}">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-3">Aucun groupe</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Ajouter -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title">Ajouter un groupe</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="POST" action="/groupes/ajouter">
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Code *</label>
+          <input name="code" class="form-control" placeholder="ex: GM101" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Niveau</label>
+          <select name="niveau" class="form-select">
+            <option value="Q">Q — Qualification</option>
+            <option value="T">T — Technicien</option>
+            <option value="TS">TS — Tech. Spécialisé</option>
+            <option value="BP">BP</option>
+            <option value="S">S — Spécialisation</option>
+            <option value="FQ">FQ</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Filière</label>
+          <input name="filiere" class="form-control" placeholder="ex: Génie Mécanique">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Modal Modifier -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header">
+      <h5 class="modal-title"><i class="bi bi-pencil-fill me-2 text-warning"></i>Modifier le groupe</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <form method="POST" action="/groupes/modifier">
+      <input type="hidden" name="code_old" id="edit-code-old">
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Code *</label>
+          <input name="code" id="edit-code" class="form-control" required>
+          <div class="form-text text-warning">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            Modifier le code mettra à jour toutes les séances associées.
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Niveau</label>
+          <select name="niveau" id="edit-niveau" class="form-select">
+            <option value="Q">Q — Qualification</option>
+            <option value="T">T — Technicien</option>
+            <option value="TS">TS — Tech. Spécialisé</option>
+            <option value="BP">BP</option>
+            <option value="S">S — Spécialisation</option>
+            <option value="FQ">FQ</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Filière</label>
+          <input name="filiere" id="edit-filiere" class="form-control">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="btn btn-warning">
+          <i class="bi bi-check-lg me-1"></i>Enregistrer
+        </button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+{% block extra_js %}
+<script>
+function ouvrirModifierGroupe(code, niveau, filiere){
+  document.getElementById('edit-code-old').value = code;
+  document.getElementById('edit-code').value     = code;
+  document.getElementById('edit-filiere').value  = filiere;
+  const sel = document.getElementById('edit-niveau');
+  for(let i=0;i<sel.options.length;i++){
+    if(sel.options[i].value === niveau){ sel.selectedIndex=i; break; }
+  }
+  new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Salles libres{% endblock %}
+{% block extra_css %}
+.sl-table{border-collapse:collapse;width:100%;min-width:700px}
+.sl-table th{background:#f9fafb;padding:6px 4px;font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--border);text-align:center;text-transform:uppercase;letter-spacing:.04em}
+.sl-table td{padding:5px 3px;border:1px solid var(--border);text-align:center;font-size:11px;font-weight:600}
+.sl-name{text-align:left;padding:6px 12px;background:#f9fafb;font-weight:600;font-size:12px;white-space:nowrap}
+.c0{color:#d1d5db}.c1{color:#059669;background:#f0fdf4}.c2{color:#d97706;background:#fffbeb}.c3{color:#dc2626;background:#fef2f2}
+.th-dj{font-size:10px;font-weight:700;color:#fff;padding:5px 4px}
+.th-dj.d-lun{background:#2563eb}.th-dj.d-mar{background:#059669}
+.th-dj.d-mer{background:#d97706}.th-dj.d-jeu{background:#dc2626}
+.th-dj.d-ven{background:#7c3aed}.th-dj.d-sam{background:#0891b2}
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div><div class="topbar-title"><i class="bi bi-door-open-fill me-2 text-primary"></i>Disponibilité des salles</div></div>
+  <div class="topbar-right"><button class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimer</button></div>
+</div>
+<div class="page-body">
+  <div class="d-flex gap-3 mb-3 align-items-center" style="font-size:11px">
+    <span class="text-muted">Nombre de groupes par créneau :</span>
+    <span class="g-badge gb-green">1 = OK</span>
+    <span class="g-badge gb-amber">2 = Partagé</span>
+    <span class="g-badge gb-red">3+ = Surcharge</span>
+  </div>
+  <div class="g-card" style="overflow-x:auto">
+    <table class="sl-table">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:left;padding-left:12px;min-width:150px">ESPACE</th>
+          {% for j in jours %}<th colspan="4" class="th-dj d-{{ j[:3]|lower }}">{{ j[:3] }}</th>{% endfor %}
+        </tr>
+        <tr>
+          {% for j in jours %}{% for cr,(h1,h2) in creneaux.items() %}
+          <th><div style="line-height:1.1"><div style="font-size:9px;font-weight:700">{{ h1 }}</div><div style="font-size:8px;color:#9ca3af">{{ h2 }}</div></div></th>
+          {% endfor %}{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for esp in data.espaces %}
+        <tr>
+          <td class="sl-name">{{ esp.code }} <span style="font-size:10px;color:var(--muted);font-weight:400">· {{ esp.nom[:20] }}</span></td>
+          {% for j in jours %}{% for cr in creneaux.keys() %}
+          {% set key=esp.code+'|'+j+'|'+cr|string %}
+          {% set grps=occ.get(key,[]) %}{% set n=grps|length %}
+          <td class="{% if n==0 %}c0{% elif n==1 %}c1{% elif n==2 %}c2{% else %}c3{% endif %}" title="{% for g in grps %}{{ g }} {% endfor %}">{{ n if n>0 else '·' }}</td>
+          {% endfor %}{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "modal_saisie.html" %}
+{% endblock %}
